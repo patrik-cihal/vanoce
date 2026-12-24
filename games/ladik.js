@@ -262,8 +262,8 @@ function hurt(lines,who){if(inv>0||sh>0||fin)return false;lives--;inv=2;slow=.28
 function board(o){o.hop=.0001;got++;streak++;good();splash();beep(520+got*30,.12,'sine',.1,.06);burst(o.x,o.y,lv===2?'#cfd6ff':'#ffffff',14);float(streak%5===0?'Série '+streak+'!':got+' z '+need,B.x,B.y-62,'#fff3c9');if(streak%5===0){burst(B.x,B.y-30,'#ffc65c',18);beep(1320,.2,'triangle',.1,.16)}
  if(got===need)say(o.p,lv===2?'Dobrá tma. Zůstávám.':'Plná loď! Kdo sedí na mém ručníku?',1);else say(o.p,next(lv),0)}
 /* ---------- hra ---------- */
-GAMES.ladik={icon:'⛵',to:'Pro Láďu',title:'Kapitán Lanzarote',part:'plavba',loseIcon:'🛟',
- intro:'Láďo, tvoji turisté se zase rozutekli po celém moři. Posbírej je, než si toho všimne cestovka. A po setmění? To se z lodi stane nejpřísnější klub na oceánu.',
+GAMES.ladik={icon:'⛵',to:'Pro Ladíka',title:'Kapitán Lanzarote',part:'plavba',loseIcon:'🛟',
+ intro:'Ladíku, tvoji turisté se zase rozutekli po celém moři. Posbírej je, než si toho všimne cestovka. A po setmění? To se z lodi stane nejpřísnější klub na oceánu.',
  theme:['#0b2a3a','#12405a','#ffc65c'],
  levels:[{name:'Ranní výlet',icon:'🌅',hint:'Táhni prstem kdekoli po obrazovce, loď jede stejným směrem. Prst nech klidně dole, ať na ni vidíš. Nalož 12 turistů a vyhni se skalám a medúzám.'},
   {name:'Sopečné pobřeží',icon:'🌋',hint:'Sopka se probudila! Kde je na vodě stín a kruh, tam za chvíli dopadne láva. Když chytíš delfína, na chvíli tě ochrání. Nalož 14 turistů.'},
@@ -328,7 +328,7 @@ GAMES.ladik={icon:'⛵',to:'Pro Láďu',title:'Kapitán Lanzarote',part:'plavba'
   if(moved<60&&G.t<12&&lv===0&&!fin){const k=Math.sin(G.t*2.4);ctx.save();ctx.globalAlpha=clamp(G.t*2-1,0,1);rr(96,524,208,34,17,'#0b2a3ad9');txt('Táhni prstem kdekoli',200,542,17,'#fff8e7');line(150,592,250,592,'#ffffff99',4);emo('👆',200+k*48,604,36);ctx.restore()}
  },
  peek:()=>({B,O,bombs,got,need,lives,fin,sh,inv,lo,hi,riders,v}),
- win:'Láďo, všichni turisté jsou v suchu, sopka spí a na palubě to pořád duní. Ať ti fouká jen tak akorát, ať se delfíni ukážou na každé plavbě a ať máš celý rok nad hlavou slunce. Tolik nám tu v zimě chybí!',
+ win:'Ladíku, všichni turisté jsou v suchu, sopka spí a na palubě to pořád duní. Ať ti fouká jen tak akorát, ať se delfíni ukážou na každé plavbě a ať máš celý rok nad hlavou slunce. Tolik nám tu v zimě chybí!',
  winTitle:'Kapitán roku!',
  extra(c){if(!S.st)return;c.append(el('p','how',`Lodní deník. Naloženo: ${S.st.n}. Delfíni: ${S.st.d}. Odmítnuté havajské košile: ${S.st.x}.`))}
 };
