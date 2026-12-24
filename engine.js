@@ -23,6 +23,8 @@ const good=()=>{beep(660);beep(990,.12,'triangle',.12,.08)},bad=()=>{beep(170,.2
 const tune=()=>[523,659,784,1047,784,1047].forEach((f,i)=>beep(f,.25,'triangle',.13,i*.13));
 function toast(s,ms=2200){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
 /* storage */
+/* Bump RESET to wipe saved progress once on every device. */
+const RESET='1';try{if(localStorage.getItem('vanoce-reset')!==RESET){Object.keys(localStorage).filter(k=>k.startsWith('vanoce26-')).forEach(k=>localStorage.removeItem(k));localStorage.setItem('vanoce-reset',RESET)}}catch(e){}
 const sk=()=>'vanoce26-'+id,save=()=>{try{localStorage.setItem(sk(),JSON.stringify(S))}catch(e){}};
 const load=()=>{try{S=JSON.parse(localStorage.getItem(sk()))||{}}catch(e){S={}}S.lv=S.lv||0;S.fails=S.fails||0};
 /* screens */
