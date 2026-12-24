@@ -39,12 +39,15 @@ function levelCard(msg,lost){state='card';const L=G.levels[S.lv];screen(c=>{c.ap
 function play(){ui.classList.remove('on');parts=[];G.t=0;G.lv=S.lv;G.ease=G.brutal?0:Math.min(4,Math.floor(S.fails/2));G.init(S.lv);state='play'}
 function clearLevel(msg){if(state!=='play')return;state='wait';tune();burst(200,300,'#f2b84b',50);S.fails=0;S.lv++;const done=S.lv>=G.levels.length;if(done){S.lv=0;S.won=true}save();setTimeout(()=>done?winScreen():levelCard(msg),1100)}
 function lose(msg){if(state!=='play')return;state='wait';bad();S.fails++;save();setTimeout(()=>levelCard(msg,true),700)}
+/* rows of 0/1: one row = barcode, more rows = QR */
+function barcode(s){const m=s.split(','),n=m[0].length,one=m.length<2,q=one?10:4,w=n+2*q,h=one?Math.round(w*.34):w,b=el('div','bar'),N='http://www.w3.org/2000/svg',v=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');let d='';
+  m.forEach((r,y)=>{for(const k of r.matchAll(/1+/g))d+=`M${q+k.index} ${one?4:q+y}h${k[0].length}v${one?h-8:1}h-${k[0].length}z`});v.setAttribute('viewBox',`0 0 ${w} ${h}`);v.setAttribute('shape-rendering','crispEdges');p.setAttribute('d',d);v.append(p);if(!one)b.className='bar qr';b.append(v);return b}
 async function gift(){const b=(window.GIFTS||{})[id];if(!b||!key||!crypto.subtle)return null;try{const d=Uint8Array.from(atob(b),c=>c.charCodeAt(0)),o=new Uint8Array(d.length),e=new TextEncoder();
   for(let i=0;i*32<d.length;i++){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',e.encode(`${id}|${key}|${i}`)));for(let j=0;j<32&&i*32+j<d.length;j++)o[i*32+j]=d[i*32+j]^h[j]}
   return JSON.parse(new TextDecoder().decode(o))}catch(x){return null}}
 async function winScreen(){state='won';const g=await gift();screen(c=>{c.append(el('div','ico','🎁'),el('h1','',G.winTitle||'Hotovo!'),el('p','',G.win));if(G.extra)G.extra(c);
   const b=btn(c,'Rozbalit dárek',()=>{b.remove();tune();const d=el('div','gift');
-    if(g){d.append(el('h2','',g.title));if(g.text)d.append(el('p','',g.text));if(g.code){d.append(el('div','code',g.code))}
+    if(g){d.append(el('h2','',g.title));if(g.text)d.append(el('p','',g.text));if(g.code){d.append(el('div','code',g.code))}if(g.bar)d.append(barcode(g.bar));
       if(g.code)btn(d,'Zkopírovat kód',()=>navigator.clipboard.writeText(g.code).then(()=>toast('Zkopírováno'),()=>toast('Podrž prst na kódu a zkopíruj ho')));
       if(g.url&&/^https:\/\//.test(g.url)){const a=el('a','btn','Uplatnit dárek');a.href=g.url;a.target='_blank';a.rel='noopener noreferrer';d.append(a)}}
     else d.append(el('h2','','Vyhráno!'),el('p','','Ukaž tuhle obrazovku Patrikovi, dárek má u sebe.'));
