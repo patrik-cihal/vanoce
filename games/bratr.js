@@ -64,9 +64,9 @@ const Q={
   vi3:()=>{const s=ri(3,8),p=until(()=>ri(1,9),p=>s*s>=4*p),a=s**3-3*s*p;return mk('vi3',[s,p],`Kořeny u, v rovnice x² − ${s}x + ${p} = 0`,'u³ + v³',a,[s**3-s*p,s**3-2*s*p,s**3-4*s*p,a+s,a-s,a-p,a+p],v=>v>0,0,`Pro x² − ${s}x + ${p} = 0 je u³ + v³ = ${a}`)},
 };
 const SETS=[
+  ['pow1','gcd1','bin1','dsq','mir','odd'],
   ['pow1','tau1','gcd1','phi1','zer1','bin1','dsq','mir','odd','vie'],
-  ['pow2','inv2','tau2','phi2','zer2','bin2','mer','sig','cub','two','fro','pro','lat'],
-  ['las','crt','fib','sq1','bar','ord','wil','tow','kum','alt','vi3','phi3','inv3','fro']];
+  ['pow2','tau2','zer2','bin2','mer','cub','two','pro','tau1','phi1','vie']];
 
 /* ---------- kreslení: c je buď obrazovka, nebo právě pečený sprite ---------- */
 let c=ctx,cache={},ck='';
@@ -106,21 +106,22 @@ FALL=['Runway došla dřív než nápady. {e}.','Burn rate 100 %, výška nula. 
 YES=['Investor kývl!','Product-market fit!','Term sheet!','Graf roste!','Ship it!','Q.E.D.','Plný počet bodů!','Moat nalezen!','Churn nula!'];
 
 /* ---------- stav ---------- */
-const RX=98,R=10,TOP=120,BOT=606,WW=60,GR=1000,FL=-300,VT=430;
-const ST=[{n:7,T:6,v:150,gap:104,amp:0,cash:5e5},{n:9,T:7,v:160,gap:92,amp:0,cash:15e6},{n:12,T:8,v:168,gap:90,amp:21,cash:7e9}];
+const RX=98,R=10,TOP=120,BOT=606,WW=60,GR=850,FL=-275,VT=430;
+/* s každými dvěma prohrami (G.ease 0 až 4) přibývá čas i šířka mezer */
+const ST=[{n:4,T:10,v:125,gap:120,amp:0,cash:5e5},{n:5,T:12,v:128,gap:116,amp:0,cash:15e6},{n:6,T:14,v:130,gap:116,amp:7,cash:7e9}];
 let L,lv=0,y,vy,on,sc=0,walls,cur,idx,bag,pops,puffs,sq,fl,dead,end,flash,prev,seen,tick,bills,fw,ring;
 const now=()=>performance.now()/1000;
 const gapY=(w,i)=>w.c[i]+Math.sin(w.t*1.3+i*.9+w.ph)*L.amp;
 const money=v=>v>=1e9?(v/1e9).toFixed(1).replace('.',',')+' mld. $':v>=1e8?Math.round(v/1e6)+' mil. $':v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mil. $':Math.round(v/1000)+' tis. $';
 function nextWall(){if(!bag.length){bag=shuffle(SETS[lv]);if(bag.at(-1)===prev)bag.unshift(bag.pop())}prev=bag.pop();
   let q;do q=Q[prev]();while(seen.has(q.q+q.l));seen.add(q.q+q.l);
-  const T=L.T+q.x+(idx?0:1.5),j=L.amp?0:rnd(-12,12);
+  const T=L.T+q.x+(walls.length?0:1.5),j=L.amp?0:rnd(-12,12);
   cur={q,T,t:0,x:RX+L.v*T,c:[204+j,362+j,520+j],ph:rnd(0,6),tip:pick(q.o),done:0,sp:bake(384,88,()=>{mid(q.l,192,15,16,'#ffd98a',378);mid(q.q,192,53,34,'#fff8e7',374)})};walls.push(cur);tick=3}
 function flap(){if(dead||end)return;if(!on){on=1;nextWall();beep(130,.5,'sawtooth',.05)}vy=FL;sq=1;fl=1;beep(300,.07,'triangle',.07);beep(430,.06,'sine',.06,.03);
   for(let i=0;i<4;i++)puffs.push({x:RX-20,y:y+rnd(-3,5),vx:-L.v*.6-rnd(0,60),vy:rnd(10,70),t:.5,m:.5,r:rnd(3,6)})}
 function die(list,w,yours){if(dead)return;dead=now();const e=plain(w.q.r),m=pick(list).replace('{e}',()=>e).replace('{y}',()=>yours);w.shown=1;if(yours!=null)w.bad=w.q.o.indexOf(yours);
   burst(RX,y,'#ff8a3c',26);burst(RX,y,'#ffe08a',16);burst(RX,y,'#9aa4b5',12);beep(90,.45,'sawtooth',.1);beep(55,.6,'square',.07,.05);
-  lose(`${m} (${idx+1}. zeď z ${L.n})`)}
+  S.cp=[lv,idx];lose(`${m} (${idx+1}. zeď z ${L.n}${idx?', pokračuješ od ní':''})`)}
 
 /* ---------- kulisy ---------- */
 const stars=(n,y0,y1,s,al)=>{for(let i=0;i<n;i++){const r=.4+h(i+s)*1.2;ci(h(i+s+50)*W,y0+h(i+s+90)*(y1-y0),r,`rgba(255,248,231,${al*(.35+h(i+s+7)*.65)})`)}};
@@ -231,16 +232,16 @@ function hud(){const f=cur&&!end?clamp(1-cur.t/cur.T,0,1):1,hot=f<.3&&on&&!end;
   if(on&&!end){const x=X+w,j=Math.sin(G.t*31)*2.4,r=hot?1.3:1;for(const[a,b,q]of[[7,20,'#ff6a24'],[4.6,14,'#ffb03a'],[2.4,8,'#fff3b0']]){c.beginPath();c.moveTo(x-a*r,105);c.quadraticCurveTo(x-a*r,105-b*r*.5,x+j*.6,105-b*r-j);c.quadraticCurveTo(x+a*r,105-b*r*.5,x+a*r,105);c.arc(x,105,a*r*.95,0,Math.PI);c.fillStyle=q;c.fill()}}
   tx(`${Math.min(idx+1,L.n)}/${L.n}`,W-10,104,15,'#fff8e7','right',800)}
 
-GAMES.bratr={icon:'🚀',to:'Pro bráchu',title:'Runway',intro:'Tři měsíce v San Francisku tě připravily na všechno. Teď zbývá dotáhnout startup od pre-seedu až k AGI. Je to nehorázně těžké, ale vyhrát se to dá.',
-  theme:['#17133a','#2a2360','#f2b84b'],brutal:true,loseIcon:'💥',
+GAMES.bratr={icon:'🚀',to:'Pro bráchu',title:'Runway',intro:'Tři měsíce v San Francisku tě připravily na všechno. Teď zbývá dotáhnout startup od pre-seedu až k AGI. Když narazíš, pokračuješ od stejné zdi.',
+  theme:['#17133a','#2a2360','#f2b84b'],loseIcon:'💥',
   levels:[
-    {name:'Pre-seed',icon:'🌉',hint:'Ťukáním (nebo mezerníkem) držíš raketu ve vzduchu. Nahoře je příklad, ve zdi tři mezery. Bezpečná je jen ta se správným výsledkem. Až dohoří cash, jsi u zdi. Celkem 7 zdí.'},
-    {name:'Series A',icon:'🌁',hint:'Devět zdí, užší mezery, těžší matika a k tomu sanfranciská mlha. Zeď uvidíš až na poslední chvíli, výsledky ale svítí pořád.'},
-    {name:'AGI',icon:'🤖',hint:'Dvanáct zdí a mezery se hýbou. Dole ti radí AI: zní sebejistě, ale trefí se v průměru v jednom případě ze tří. Její rada tedy nese přesně nula bitů informace.'}],
+    {name:'Pre-seed',icon:'🌉',hint:'Ťukáním (nebo mezerníkem) držíš raketu ve vzduchu. Nahoře je příklad, ve zdi tři mezery. Bezpečná je jen ta se správným výsledkem. Až dohoří cash, jsi u zdi. Celkem 4 zdi.'},
+    {name:'Series A',icon:'🌁',hint:'Pět zdí, trochu těžší matika a k tomu sanfranciská mlha. Zeď uvidíš až na poslední chvíli, výsledky ale svítí pořád.'},
+    {name:'AGI',icon:'🤖',hint:'Šest zdí a mezery se trochu hýbou. Dole ti radí AI: zní sebejistě, ale trefí se v průměru v jednom případě ze tří. Její rada tedy nese přesně nula bitů informace.'}],
   winTitle:'Exit!',
   win:'Brácho, doletěl jsi z garáže až k AGI a cestou jsi spočítal víc než většina pitch decků dohromady. Ať ti runway nikdy nedojde a ať má každá zeď aspoň jednu správnou mezeru. Jsem na tebe hrdý.',
   extra(e){if(S.tot)e.append(el('p','how',S.tot<4?'Počet startů: '+S.tot+'. To je podezřele málo. Nejsi náhodou model?':'Počet startů: '+S.tot+'. Investorům řekneme, že to byly iterace.'))},
-  init(l){lv=l;L=ST[l];y=330;vy=0;on=0;sc=l*300;walls=[];cur=null;idx=0;bag=[];pops=[];puffs=[];sq=fl=dead=end=flash=ring=fw=0;bills=[];prev='';seen=new Set();if(!S.won)S.tot=(S.tot||0)+1;this.fresh();back()},
+  init(l){lv=l;L={...ST[l]};L.T+=1.5*G.ease;L.gap+=3*G.ease;y=330;vy=0;on=0;sc=l*300;walls=[];cur=null;idx=S.cp&&S.cp[0]===l?Math.min(S.cp[1],L.n-1):0;bag=[];pops=[];puffs=[];sq=fl=dead=end=flash=ring=fw=0;bills=[];prev='';seen=new Set();if(!S.won)S.tot=(S.tot||0)+1;this.fresh();back()},
   fresh(){const k=lv+'/'+cv._k;if(k!==ck){ck=k;for(const n in cache){cache[n].e.width=0}cache={}}},
   down(){flap()},key(){flap()},
   update(dt){sq*=Math.exp(-9*dt);fl*=Math.exp(-7*dt);flash=Math.max(0,flash-dt*2.5);ring=Math.max(0,ring-dt*1.8);sc+=L.v*dt*(end?1+end*1.6:1);
@@ -252,11 +253,11 @@ GAMES.bratr={icon:'🚀',to:'Pro bráchu',title:'Runway',intro:'Tři měsíce v 
     if(end){end+=dt;fw-=dt;if(fw<0){fw=.22;burst(rnd(120,360),rnd(170,430),pick(['#ff8f8f','#ffe08a','#9df0b0','#8fd0ff','#e0a8ff']),18);beep(rnd(500,1100),.1,'triangle',.05)}vy+=(-50-vy)*dt*3;y=clamp(y+vy*dt,190,540);fl=.9;if(end>2)clearLevel(['Pre-seed je v kapse. Investoři chtějí růst, a to včera.','Series A uzavřena! Teď už jen drobnost: postavit AGI.','AGI dosaženo.'][lv]);return}
     vy=Math.min(VT,vy+GR*dt);y+=vy*dt;if(y<TOP+R+6){y=TOP+R+6;vy=Math.max(vy,0)}
     if(tick>0&&cur.t>cur.T-tick*.5){tick--;beep(880-tick*110,.05,'square',.035)}
-    for(const w of walls){if(Math.abs(w.x-RX)>=WW/2+R-2)continue;let i=0;for(let j=1;j<3;j++)if(Math.abs(y-gapY(w,j))<Math.abs(y-gapY(w,i)))i=j;
+    for(const w of walls){if(w.done||Math.abs(w.x-RX)>=WW/2+R-2)continue;let i=0;for(let j=1;j<3;j++)if(Math.abs(y-gapY(w,j))<Math.abs(y-gapY(w,i)))i=j;
       if(Math.abs(y-gapY(w,i))>L.gap/2-R)return die(CRASH,w);
       if(!w.done&&w.x-RX<16){if(w.q.o[i]!==w.q.a)return die(WRONG,w,w.q.o[i]);
         w.done=1;good();burst(RX+16,y,'#dff6ff',14);burst(RX+16,y,'#7de08a',14);flash=ring=1;pops.push({s:pick(YES),x:226,y,t:1.3});idx++;
-        if(idx>=L.n){end=.01;cur=null;for(let k=0;k<26;k++)bills.push({x:rnd(0,W),y:rnd(-420,TOP),v:rnd(130,260),a:rnd(0,6)});return}nextWall()}}
+        if(idx>=L.n){S.cp=null;end=.01;cur=null;for(let k=0;k<26;k++)bills.push({x:rnd(0,W),y:rnd(-420,TOP),v:rnd(130,260),a:rnd(0,6)});return}nextWall()}}
     if(y>BOT-R)die(FALL,cur)},
   draw(){this.fresh();c=ctx;back();for(const w of walls)wall(w);
     if(lv===1){for(let i=0;i<10;i++){const u=wrapX(h(i)*420+i*37-sc*.8,470,0);put(cloudS(i%3,'#eef2fa','#dfe5f2'),120+u*.62,120+i*47+Math.sin(G.t*.8+i)*9,1.2,.66*clamp(u/170,0,1))}put(spr('fog',240,H,()=>re(0,0,240,H,lg(0,0,240,0,0,'#e9eef700',.6,'#e9eef7aa',1,'#e9eef7e8'))),160,0)}
