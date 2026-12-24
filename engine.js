@@ -53,7 +53,7 @@ async function winScreen(){state='won';const g=await gift();screen(c=>{c.append(
 function size(){const vw=innerWidth,vh=innerHeight,d=Math.min(3,devicePixelRatio||1);scale=Math.min(vw/W,vh/H);cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.style.left=(vw-W*scale)/2+'px';cv.style.top=(vh-H*scale)/2+'px';cv.width=W*scale*d;cv.height=H*scale*d;cv._k=scale*d}
 function step(dt){if(state==='play'){G.t+=dt;G.update(dt)}for(const p of parts){p.t-=dt;p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.t>0);shakeT=Math.max(0,shakeT-dt)}
 function render(){const k=cv._k;ctx.setTransform(k,0,0,k,0,0);if(state==='play'||state==='wait'){if(shakeT)ctx.translate(rnd(-5,5),rnd(-5,5));G.draw();for(const p of parts)circ(p.x,p.y,p.r,p.col)}else{ctx.fillStyle=G?G.theme[0]:'#10231c';ctx.fillRect(0,0,W,H)}}
-function frame(n){const dt=Math.min(.034,(n-last)/1000);last=n;if(!window.__manual){step(dt);render()}requestAnimationFrame(frame)}
+function frame(n){const dt=Math.min(.034,(n-last)/1000);last=n;requestAnimationFrame(frame);if(!window.__manual){step(dt);render()}}
 const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/scale,(e.clientY-r.top)/scale,e.pointerId]};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}if(state==='play'&&G.down)G.down(...pt(e))});
 cv.addEventListener('pointermove',e=>{if(state==='play'&&G.move)G.move(...pt(e))});
