@@ -42,16 +42,21 @@ function lose(msg){if(state!=='play')return;state='wait';bad();S.fails++;save();
 /* rows of 0/1: one row = barcode, more rows = QR */
 function barcode(s){const m=s.split(','),n=m[0].length,one=m.length<2,q=one?10:4,w=n+2*q,h=one?Math.round(w*.34):w,b=el('div','bar'),N='http://www.w3.org/2000/svg',v=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');let d='';
   m.forEach((r,y)=>{for(const k of r.matchAll(/1+/g))d+=`M${q+k.index} ${one?4:q+y}h${k[0].length}v${one?h-8:1}h-${k[0].length}z`});v.setAttribute('viewBox',`0 0 ${w} ${h}`);v.setAttribute('shape-rendering','crispEdges');p.setAttribute('d',d);v.append(p);if(!one)b.className='bar qr';b.append(v);return b}
+/* the page may have been opened before the gift was added: ask for the current list */
+async function freshGifts(){try{const a=window.AbortController&&new AbortController(),t=setTimeout(()=>a&&a.abort(),4000);const r=await fetch('gifts.js?t='+Date.now(),{cache:'no-store',signal:a?a.signal:undefined}),x=await r.text();clearTimeout(t);if(r.ok)window.GIFTS=JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1))}catch(e){}}
 async function gift(){const b=(window.GIFTS||{})[id];if(!b||!key||!crypto.subtle)return null;try{const d=Uint8Array.from(atob(b),c=>c.charCodeAt(0)),o=new Uint8Array(d.length),e=new TextEncoder();
   for(let i=0;i*32<d.length;i++){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',e.encode(`${id}|${key}|${i}`)));for(let j=0;j<32&&i*32+j<d.length;j++)o[i*32+j]=d[i*32+j]^h[j]}
   return JSON.parse(new TextDecoder().decode(o))}catch(x){return null}}
-async function winScreen(){state='won';const g=await gift();screen(c=>{c.append(el('div','ico','🎁'),el('h1','',G.winTitle||'Hotovo!'),el('p','',G.win));if(G.extra)G.extra(c);
-  const b=btn(c,'Rozbalit dárek',()=>{b.remove();tune();const d=el('div','gift');
+function winScreen(){if(state==='won')return;state='won';const ready=freshGifts().then(gift);screen(c=>{c.append(el('div','ico','🎁'),el('h1','',G.winTitle||'Hotovo!'),el('p','',G.win));
+  /* the button goes above the ending picture, so it is visible without scrolling */
+  let busy=0;const b=btn(c,'Rozbalit dárek',async()=>{if(busy)return;busy=1;b.textContent='Rozbaluju…';tune();const g=await ready,d=el('div','gift');
     if(g){d.append(el('h2','',g.title));if(g.text)d.append(el('p','',g.text));if(g.code){d.append(el('div','code',g.code))}if(g.bar)d.append(barcode(g.bar));
       if(g.code)btn(d,'Zkopírovat kód',()=>navigator.clipboard.writeText(g.code).then(()=>toast('Zkopírováno'),()=>toast('Podrž prst na kódu a zkopíruj ho')));
       if(g.url&&/^https:\/\//.test(g.url)){const a=el('a','btn','Uplatnit dárek');a.href=g.url;a.target='_blank';a.rel='noopener noreferrer';d.append(a)}}
-    else d.append(el('h2','','Vyhráno!'),el('p','','Ukaž tuhle obrazovku Patrikovi, dárek má u sebe.'));
-    c.append(d,el('p','','Veselé Vánoce! Patrik'));btn(c,'Zpět na začátek',menu,true)})})}
+    else{d.append(el('h2','','Vyhráno!'),el('p','','Dárek se nepodařilo načíst. Zkontroluj internet a zkus to znovu. Kdyby to nešlo, naskenuj znovu svou kartičku, výhra zůstane uložená.'));btn(d,'Zkusit znovu',()=>{state='menu';winScreen()})}
+    b.replaceWith(d);d.scrollIntoView({block:'nearest'})});b.style.margin='4px 0 18px';
+  if(G.extra)try{G.extra(c)}catch(e){console.error(e)}
+  c.append(el('p','','Veselé Vánoce! Patrik'));btn(c,'Zpět na začátek',menu,true)})}
 /* loop */
 function size(){const vw=innerWidth,vh=innerHeight,d=Math.min(3,devicePixelRatio||1);scale=Math.min(vw/W,vh/H);cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.style.left=(vw-W*scale)/2+'px';cv.style.top=(vh-H*scale)/2+'px';cv.width=W*scale*d;cv.height=H*scale*d;cv._k=scale*d}
 function step(dt){if(state==='play'){G.t+=dt;G.update(dt)}for(const p of parts){p.t-=dt;p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.t>0);shakeT=Math.max(0,shakeT-dt)}
@@ -65,7 +70,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.code==='Space'&&state==='play'&&G.key){e.preventDefault();if(!e.repeat)G.key()}});
 addEventListener('resize',size);addEventListener('hashchange',()=>location.reload());
 /* boot: #jmeno.klic */
-(function(){size();[id,key='']=location.hash.slice(1).split('.');
+(function(){size();[id,key='']=location.hash.slice(1).split('.');key=(key.match(/^[a-z0-9]+/)||[''])[0];try{key?localStorage.setItem('vanoce26-klic-'+id,key):key=localStorage.getItem('vanoce26-klic-'+id)||''}catch(e){}
   const none=()=>screen(c=>c.append(el('div','ico','🎄'),el('h1','','Naskenuj svůj QR kód'),el('p','','Každý má svou vlastní hru. Tu svoji otevřeš kódem ze své kartičky.')));
   if(!/^[a-z]{2,12}$/.test(id))return none();
   const s=document.createElement('script');s.src='games/'+id+'.js?r4';s.onerror=none;s.onload=()=>{G=GAMES[id];load();document.title=G.title;const r=document.documentElement.style;r.setProperty('--bg',G.theme[0]);r.setProperty('--card',G.theme[1]);r.setProperty('--acc',G.theme[2]);menu();requestAnimationFrame(frame);if(window.portal&&(location.hostname!=='localhost'||location.search.includes('p')))portal(id,G.theme)};document.head.append(s)})();
