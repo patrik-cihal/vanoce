@@ -63,10 +63,24 @@ const Q={
   alt:()=>{const n=ri(10,60),a=n*(n+1)/2;return mk('alt',[n],'Střídavý součet čtverců',`${n}² − ${n-1}² + ${n-2}² − … ${n%2?'+':'−'} 1²`,a,[a-n,a+n+1,a+n,a-n+1])},
   vi3:()=>{const s=ri(3,8),p=until(()=>ri(1,9),p=>s*s>=4*p),a=s**3-3*s*p;return mk('vi3',[s,p],`Kořeny u, v rovnice x² − ${s}x + ${p} = 0`,'u³ + v³',a,[s**3-s*p,s**3-2*s*p,s**3-4*s*p,a+s,a-s,a-p,a+p],v=>v>0,0,`Pro x² − ${s}x + ${p} = 0 je u³ + v³ = ${a}`)},
 };
+/* jednoduché počty z hlavy */
+const near=a=>[a+1,a-1,a+2,a-2,a+10,a-10,a+3,a-3];
+Object.assign(Q,{
+  plus:()=>{const x=ri(6,29),y=ri(4,19),a=x+y;return mk('plus',[x,y],'Sčítání',`${x} + ${y}`,a,near(a))},
+  minus:()=>{const y=ri(3,14),a=ri(4,25),x=a+y;return mk('minus',[x,y],'Odčítání',`${x} − ${y}`,a,near(a))},
+  krat:()=>{const x=ri(2,9),y=ri(2,9),a=x*y;return mk('krat',[x,y],'Malá násobilka',`${x} · ${y}`,a,[a+x,a-x,a+y,a-y,a+2*x,a-2*y])},
+  krat10:()=>{const x=ri(2,9),y=ri(2,9)*10,a=x*y;return mk('krat10',[x,y],'Násobení',`${x} · ${y}`,a,[a+y,a-y,a+10,a-10,a+20,a-20])},
+  deleno:()=>{const y=ri(2,9),a=ri(2,10),x=a*y;return mk('deleno',[x,y],'Dělení',`${x} : ${y}`,a,[a+1,a-1,a+2,a-2])},
+  pul:()=>{const a=ri(6,50),x=2*a;return mk('pul',[x],'Polovina',`${x} : 2`,a,[a+1,a-1,a+5,a-5,a+10,a-10])},
+  mocnina:()=>{const x=ri(2,10),a=x*x;return mk('mocnina',[x],'Druhá mocnina',`${x}²`,a,[a+x,a-x,(x+1)**2,(x-1)**2])},
+  procenta:()=>{const[q,d]=pick([[10,10],[50,2],[25,4]]),a=ri(2,12)*(d===10?1:2),n=a*d;return mk('procenta',[q,n],'Procenta',`${q} % z ${n}`,a,[a+2,a-2,a*2,a+5,a-1,a+1])},
+  krat5:()=>{const x=ri(11,19),y=pick([2,3,4,5]),a=x*y;return mk('krat5',[x,y],'Násobení',`${x} · ${y}`,a,[a+x,a-x,a+10,a-10,a+y,a-y])},
+  rovnice:()=>{const m=pick([2,3,4,5]),a=ri(2,9),b=ri(1,9),v=m*a+b;return mk('rovnice',[m,b,v],'Kolik je x?',`${m}x + ${b} = ${v}`,a,[a+1,a-1,a+2,a-2],v=>v>0,2,`Pro ${m}x + ${b} = ${v} je x = ${a}`)}
+});
 const SETS=[
-  ['pow1','gcd1','bin1','dsq','mir','odd'],
-  ['pow1','tau1','gcd1','phi1','zer1','bin1','dsq','mir','odd','vie'],
-  ['pow2','tau2','zer2','bin2','mer','cub','two','pro','tau1','phi1','vie']];
+  ['plus','minus','krat','pul'],
+  ['krat','deleno','krat10','mocnina','plus','minus'],
+  ['procenta','krat5','rovnice','mocnina','krat10','deleno']];
 
 /* ---------- kreslení: c je buď obrazovka, nebo právě pečený sprite ---------- */
 let c=ctx,cache={},ck='';
@@ -108,7 +122,7 @@ YES=['Investor kývl!','Product-market fit!','Term sheet!','Graf roste!','Ship i
 /* ---------- stav ---------- */
 const RX=98,R=10,TOP=120,BOT=606,WW=60,GR=850,FL=-275,VT=430;
 /* s každými dvěma prohrami (G.ease 0 až 4) přibývá čas i šířka mezer */
-const ST=[{n:4,T:10,v:125,gap:120,amp:0,cash:5e5},{n:5,T:12,v:128,gap:116,amp:0,cash:15e6},{n:6,T:14,v:130,gap:116,amp:7,cash:7e9}];
+const ST=[{n:3,T:10,v:125,gap:120,amp:0,cash:5e5},{n:4,T:11,v:128,gap:116,amp:0,cash:15e6},{n:5,T:12,v:130,gap:118,amp:5,cash:7e9}];
 let L,lv=0,y,vy,on,sc=0,walls,cur,idx,bag,pops,puffs,sq,fl,dead,end,flash,prev,seen,tick,bills,fw,ring;
 const now=()=>performance.now()/1000;
 const gapY=(w,i)=>w.c[i]+Math.sin(w.t*1.3+i*.9+w.ph)*L.amp;
@@ -116,7 +130,7 @@ const money=v=>v>=1e9?(v/1e9).toFixed(1).replace('.',',')+' mld. $':v>=1e8?Math.
 function nextWall(){if(!bag.length){bag=shuffle(SETS[lv]);if(bag.at(-1)===prev)bag.unshift(bag.pop())}prev=bag.pop();
   let q;do q=Q[prev]();while(seen.has(q.q+q.l));seen.add(q.q+q.l);
   const T=L.T+q.x+(walls.length?0:1.5),j=L.amp?0:rnd(-12,12);
-  cur={q,T,t:0,x:RX+L.v*T,c:[204+j,362+j,520+j],ph:rnd(0,6),tip:pick(q.o),done:0,sp:bake(384,88,()=>{mid(q.l,192,15,16,'#ffd98a',378);mid(q.q,192,53,34,'#fff8e7',374)})};walls.push(cur);tick=3}
+  cur={q,T,t:0,x:RX+L.v*T,c:[204+j,362+j,520+j],ph:rnd(0,6),tip:pick(q.o),done:0,help:S.fails>=2,sp:bake(384,88,()=>{mid(q.l,192,15,16,'#ffd98a',378);mid(q.q,192,53,34,'#fff8e7',374)})};walls.push(cur);tick=3}
 function flap(){if(dead||end)return;if(!on){on=1;nextWall();beep(130,.5,'sawtooth',.05)}vy=FL;sq=1;fl=1;beep(300,.07,'triangle',.07);beep(430,.06,'sine',.06,.03);
   for(let i=0;i<4;i++)puffs.push({x:RX-20,y:y+rnd(-3,5),vx:-L.v*.6-rnd(0,60),vy:rnd(10,70),t:.5,m:.5,r:rnd(3,6)})}
 function die(list,w,yours){if(dead)return;dead=now();const e=plain(w.q.r),m=pick(list).replace('{e}',()=>e).replace('{y}',()=>yours);w.shown=1;if(yours!=null)w.bad=w.q.o.indexOf(yours);
@@ -204,6 +218,7 @@ function seg(x,a,b,off,ca,cb){if(b-a<4)return;const t=texS(),l=x-WW/2,hh=b-a,s=c
 function wall(w){if(w.x>W+50)return;const g=L.gap/2,e=[0,1,2].map(i=>gapY(w,i));seg(w.x,TOP-6,e[0]-g,0,0,1);seg(w.x,e[0]+g,e[1]-g,46.66,1,1);seg(w.x,e[1]+g,e[2]-g,140,1,1);seg(w.x,e[2]+g,lv?H:BOT+6,210,1,0)}
 function chips(w){for(let i=0;i<3;i++){const v=w.q.o[i],s=String(v),bw=Math.max(60,s.length*13+22),yy=gapY(w,i),ok=v===w.q.a,k=clamp(w.t*4-i*.35,0,1),e=1-(1-k)**3,px=Math.min(w.x,W-8-bw/2);let bg='#fff8e7',fg='#221a3a',bd='#f2b84b';
     if(w.done){if(ok)continue;bg='#5b2030dd';fg='#ffb8b8';bd='#d5303e'}else if(w.shown){if(ok){bg='#8cf0a0';bd='#fff'}else if(i===w.bad){bg='#ff7a6c';bd='#fff'}}
+    else if(w.help&&ok){bg='#8cf0a0';bd='#fff'}
     if(w.x<W+30&&!w.shown){const f=spr('field'+(w.done?1:0),WW-8,20,()=>re(0,0,WW-8,20,lg(0,0,WW-8,0,0,w.done?'#ff506000':'#aee8ff00',.5,w.done?'#ff506088':'#c8f2ff77',1,w.done?'#ff506000':'#aee8ff00')));ctx.globalAlpha=.75+.25*Math.sin(G.t*7+i);ctx.drawImage(f.e,w.x-WW/2+4,yy-L.gap/2,WW-8,L.gap);ctx.globalAlpha=1}
     ctx.save();ctx.translate(px+(1-e)*110,yy);if(w.shown&&ok){const z=1.2+.07*Math.sin(now()*11);ctx.scale(z,z)}else if(!w.done){const z=1+.025*Math.sin(G.t*4+i*2);ctx.scale(z,z)}
     box(-bw/2,-17,bw,40,12,'#0006');box(-bw/2,-20,bw,40,12,bg,bd,3);if(!w.done)box(-bw/2+5,-16.5,bw-10,10,5,'#ffffff88');tx(s,0,1,23,fg,'center',800);
@@ -235,9 +250,9 @@ function hud(){const f=cur&&!end?clamp(1-cur.t/cur.T,0,1):1,hot=f<.3&&on&&!end;
 GAMES.bratr={icon:'🚀',to:'Pro bráchu',title:'Runway',intro:'Tři měsíce v San Francisku tě připravily na všechno. Teď zbývá dotáhnout startup od pre-seedu až k AGI. Když narazíš, pokračuješ od stejné zdi.',
   theme:['#17133a','#2a2360','#f2b84b'],loseIcon:'💥',
   levels:[
-    {name:'Pre-seed',icon:'🌉',hint:'Ťukáním (nebo mezerníkem) držíš raketu ve vzduchu. Nahoře je příklad, ve zdi tři mezery. Bezpečná je jen ta se správným výsledkem. Až dohoří cash, jsi u zdi. Celkem 4 zdi.'},
-    {name:'Series A',icon:'🌁',hint:'Pět zdí, trochu těžší matika a k tomu sanfranciská mlha. Zeď uvidíš až na poslední chvíli, výsledky ale svítí pořád.'},
-    {name:'AGI',icon:'🤖',hint:'Šest zdí a mezery se trochu hýbou. Dole ti radí AI: zní sebejistě, ale trefí se v průměru v jednom případě ze tří. Její rada tedy nese přesně nula bitů informace.'}],
+    {name:'Pre-seed',icon:'🌉',hint:'Ťukáním (nebo mezerníkem) držíš raketu ve vzduchu. Nahoře je příklad, ve zdi tři mezery. Bezpečná je jen ta se správným výsledkem. Až dohoří cash, jsi u zdi. Celkem 3 zdi. Když to dvakrát nevyjde, správná mezera se rozsvítí zeleně.'},
+    {name:'Series A',icon:'🌁',hint:'Čtyři zdi, násobilka a k tomu sanfranciská mlha. Zeď uvidíš až na poslední chvíli, výsledky ale svítí pořád.'},
+    {name:'AGI',icon:'🤖',hint:'Pět zdí a mezery se trochu hýbou. Dole ti radí AI: zní sebejistě, ale trefí se v průměru v jednom případě ze tří. Její rada tedy nese přesně nula bitů informace.'}],
   winTitle:'Exit!',
   win:'Brácho, doletěl jsi z garáže až k AGI a cestou jsi spočítal víc než většina pitch decků dohromady. Ať ti runway nikdy nedojde a ať má každá zeď aspoň jednu správnou mezeru. Jsem na tebe hrdý.',
   extra(e){if(S.tot)e.append(el('p','how',S.tot<4?'Počet startů: '+S.tot+'. To je podezřele málo. Nejsi náhodou model?':'Počet startů: '+S.tot+'. Investorům řekneme, že to byly iterace.'))},
@@ -258,7 +273,7 @@ GAMES.bratr={icon:'🚀',to:'Pro bráchu',title:'Runway',intro:'Tři měsíce v 
       if(!w.done&&w.x-RX<16){if(w.q.o[i]!==w.q.a)return die(WRONG,w,w.q.o[i]);
         w.done=1;good();burst(RX+16,y,'#dff6ff',14);burst(RX+16,y,'#7de08a',14);flash=ring=1;pops.push({s:pick(YES),x:226,y,t:1.3});idx++;
         if(idx>=L.n){S.cp=null;end=.01;cur=null;for(let k=0;k<26;k++)bills.push({x:rnd(0,W),y:rnd(-420,TOP),v:rnd(130,260),a:rnd(0,6)});return}nextWall()}}
-    if(y>BOT-R)die(FALL,cur)},
+    /* zem už nezabíjí, raketa se po ní jen sveze */if(y>BOT-R){y=BOT-R;vy=0}},
   draw(){this.fresh();c=ctx;back();for(const w of walls)wall(w);
     if(lv===1){for(let i=0;i<10;i++){const u=wrapX(h(i)*420+i*37-sc*.8,470,0);put(cloudS(i%3,'#eef2fa','#dfe5f2'),120+u*.62,120+i*47+Math.sin(G.t*.8+i)*9,1.2,.66*clamp(u/170,0,1))}put(spr('fog',240,H,()=>re(0,0,240,H,lg(0,0,240,0,0,'#e9eef700',.6,'#e9eef7aa',1,'#e9eef7e8'))),160,0)}
     for(const w of walls)chips(w);
